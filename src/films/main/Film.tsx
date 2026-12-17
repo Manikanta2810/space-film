@@ -1,39 +1,52 @@
-// The film. One file to start: a timeline object T (every scene and sound reads its frames from it), one
-// component per section, and the film that places them. Split into files once it grows.
-// Write BEATS.md first: the five-line story, the concept, the devices, one row per beat. Take turns, type moves and
-// product UI from the motion library (references/library.md) and adapt them; hand-build only what it lacks.
-// The ground is flat by default: a flat clean colour or a bold designed scene; a picture only when the user gave it or
-// it is the product's content. Frame 0 is never empty and already moving: the first words start before frame 0.
+// Space film: stars, black holes and time, wormholes and the fifth dimension. 5:00 at 60 fps (18,000 frames).
+// One timeline T (film frames). Each chapter is one component in its own file, working in LOCAL frames (0 = its
+// first frame). Chapters hand over through the pictures in world.ts (HANDOFF) at the boundary frames below.
 import React from 'react';
-import { AbsoluteFill, useCurrentFrame } from 'remotion';
-import { creep, fonts, Ground, Words } from '../../kit';
+import { AbsoluteFill, Sequence } from 'remotion';
+import { SPACE } from './world';
+import { Opening } from './opening';
+import { ChStars } from './ch1-stars';
+import { ChBlackHoles } from './ch2-blackholes';
+import { ChWormholes } from './ch3-wormholes';
+import { Ending } from './ending';
+import { Sound } from './sound';
 
-const T = {
+export const T = {
   open: 0,
-  end: 90,
+  ch1: 900, // 0:15 stars and galaxies
+  ch2: 6300, // 1:45 black holes and time
+  ch3: 12600, // 3:30 wormholes and the fifth dimension
+  ending: 17100, // 4:45 the opening image returns, changed
+  lockup: 17490, // the closing line starts (measured as the ending by frames.mjs check)
+  end: 18000,
 } as const;
 
-// Every join as the first frame of its move and how long the move runs (`{ at: T.turn, len: 14 }`): `frames.mjs joins`
-// exports every frame of it at real size, from 2 frames before to 4 after. A bare frame gives only the 9 round it.
-// Name the lockup's first frame in T as `lockup` (or export LOCKUP): `frames.mjs check` measures the ending from it.
-export const JOINS: ({ at: number; len: number } | number)[] = [];
-
-const Open: React.FC = () => {
-  const f = useCurrentFrame();
-  const push = 1 + 0.02 * creep(f, T.open, T.end);
-  return (
-    <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', transform: `scale(${push})` }}>
-      <div style={{ fontFamily: fonts.inter, fontWeight: 520, fontSize: 180, letterSpacing: '-0.025em', color: '#111' }}>
-        <Words text="Replace me" start={-8} arrive="rise" style={{ color: '#111' }} />
-      </div>
-    </AbsoluteFill>
-  );
-};
+// Every join as the first frame of its move and its length (film frames). Chapter agents report their exact frames.
+export const JOINS: { at: number; len: number }[] = [
+  { at: 840, len: 120 }, // opening -> ch1: the lone star becomes the heart of the cloud
+  { at: 6240, len: 120 }, // ch1 -> ch2: the heavy star collapses into a black hole
+  { at: 12540, len: 120 }, // ch2 -> ch3: the photon ring becomes the wormhole's mouth
+  { at: 16900, len: 260 }, // ch3 -> ending: the tesseract shrinks into the lone star; the ending eases back
+];
 
 export const Film: React.FC = () => (
-  <AbsoluteFill>
-    <Ground color="#F4F5F7" />
-    <Open />
+  <AbsoluteFill style={{ background: SPACE }}>
+    <Sequence from={T.open} durationInFrames={T.ch1 - T.open} name="Opening">
+      <Opening />
+    </Sequence>
+    <Sequence from={T.ch1} durationInFrames={T.ch2 - T.ch1} name="1 Stars and galaxies">
+      <ChStars />
+    </Sequence>
+    <Sequence from={T.ch2} durationInFrames={T.ch3 - T.ch2} name="2 Black holes and time">
+      <ChBlackHoles />
+    </Sequence>
+    <Sequence from={T.ch3} durationInFrames={T.ending - T.ch3} name="3 Wormholes and the fifth dimension">
+      <ChWormholes />
+    </Sequence>
+    <Sequence from={T.ending} durationInFrames={T.end - T.ending} name="Ending">
+      <Ending />
+    </Sequence>
+    <Sound />
   </AbsoluteFill>
 );
 
