@@ -22,6 +22,7 @@ Concept: **hero relay (one star's light carried through every chapter)**, becaus
 - **Spectacle:** ch1 the supernova (1.5-2.5 s, debris filling the frame); ch2 the lensed accretion disk (the poster).
 - **Scale jump:** ch1 the pull-back from the Sun to the whole Milky Way.
 - **Data:** Odometer counters (Geist Mono) for the light-year ruler and the *Interstellar* clocks (1 hour vs 7 years).
+- **Living ground:** faint cold gas (`nebula.tsx`, cool tints only, screen-blended over every chapter) drifts outward from the centre as if the camera flies slowly forward, and turns round for the ending's pull-back (f17060-17180). It keeps every half second of the film changing while the subjects stay small and centred.
 - **Ending:** the lone star returns; the sky drifts; the closing line holds with music only, no effect.
 
 ## Script and beats (60 fps; captions in local seconds, `cap(at, out, text)`; global frame = chapter start + local s x 60)
@@ -69,7 +70,17 @@ Concept: **hero relay (one star's light carried through every chapter)**, becaus
 Poster frame: film 8100 (ch2 local 1800), the lensed gold disk round the shadow, one side brighter, the sky bent around it.
 
 ## Join test
-(filled in after the join images are checked)
+Checked on the final master (`frames.mjs joins --file out/main.mp4`, every move sampled from 2 frames before to 4 after):
+- f780+360 opening -> ch1: the push into the lone star continues without a cut; the glow opens into the cloud. Pass.
+- f6025+420 ch1 -> ch2: the camera settles on the heavy star at the centre and it collapses in place. Pass.
+- f12200+640 ch2 -> ch3: face-on photon ring at (960, 470) holds its size and becomes the mouth rim; "What if space could fold?" lands on it. Pass.
+- f16900+260 ch3 -> ending: the tesseract shrinks to the lone gold star at the centre; the reversed flight and "Look up again" follow. Pass.
 
 ## Fix log
-(filled in during the polish passes)
+- Opening measured 75 % still (a sub-pixel sky drift does not register): added the forward flight layer, turning rays and a wider log zoom.
+- ch1 caption "Sunlight takes 8 minutes to reach us" was 2 frames short of its read time: out moved to 81.84 s.
+- ch3's opening push did not match ch2's end speed (0.16 vs 0.126 in log distance): matched, part re-rendered.
+- First full `check`: 7 FIX lines. Pace: 516 of 599 half-seconds almost unchanged (21 stretches over 2.5 s, longest 49 s), because the film is small bright subjects on a large still ground; dead holds at 872, 1183, 3680, 3710, 4917, 5961, 6264, 16977; 8 s sparse at 202.5 s (the ring alone); 3.5 s near-empty at 282 s (the lone star). Fix: the living ground (`nebula.tsx`), tuned on the measured frames before rendering (pace of the layer alone at least 0.014 every half second). Whole film re-rendered.
+- The music lines were false: `check` divided `enterAt` by 30 for a 60 fps film and wanted every bed to reach the end of the film, ignoring `endAt` (the first two beds hand over on purpose). Fixed in `scripts/frames.mjs` (reads the film's fps from `src/films.ts`, a bed must last until its `endAt`); the bed frames in `sound.tsx` are written as literal numbers so the checker can read them. Measured on the master (1-second RMS): no gap anywhere; the quietest second is -36 dBFS (the final fade), the bed handovers at 104-106 s and 209-211 s stay between -19 and -25 dBFS.
+- Second full `check`: pass, no FIX lines (stillness 8.9 %, longest still 11 f at 17080; 2 slow half-seconds at 284.5 s).
+- Remaining LOOK lines, accepted: no motion-library pieces imported (every visual is drawn in canvas/WebGL for this subject); all captions arrive by the same rise (one caption voice is a deliberate choice for a 5-minute captioned explainer).

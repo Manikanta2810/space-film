@@ -29,3 +29,12 @@ What could not be verified to a single figure: sources give the Sun's red-giant 
 None. Every image is drawn in code (canvas 2D and a WebGL fragment shader). No photographs, footage or generated images.
 
 ## Sound
+
+- Music: "Daniel & Me" by Eugenio Mininni (https://mixkit.co/free-stock-music/discover/daniel-me-566/). Licence: mixkit-music-free https://mixkit.co/license/#musicFree
+- Music: "Home" by Eugenio Mininni (https://mixkit.co/free-stock-music/discover/home-551/). Licence: mixkit-music-free https://mixkit.co/license/#musicFree
+- Music: "Sonor 03" by Eugenio Mininni (https://mixkit.co/free-stock-music/discover/sonor-03-561/). Licence: mixkit-music-free https://mixkit.co/license/#musicFree
+- Sound: "Light impact on the ground" (https://mixkit.co/free-sound-effects/impact/?page=2). Licence: mixkit-sfx https://mixkit.co/license/#sfxFree
+- Sound: "Interface Sounds: bong 001" (https://opengameart.org/content/interface-sounds). Licence: kenney-cc0 https://creativecommons.org/publicdomain/zero/1.0/
+- Sound: "Interface Sounds: tick 001" (https://opengameart.org/content/interface-sounds). Licence: kenney-cc0 https://creativecommons.org/publicdomain/zero/1.0/
+- Sound: "Interface Sounds: click 001" (https://opengameart.org/content/interface-sounds). Licence: kenney-cc0 https://creativecommons.org/publicdomain/zero/1.0/
+- Sound: "Retract clock mechanism" (https://mixkit.co/free-sound-effects/discover/clock/). Licence: mixkit-sfx https://mixkit.co/license/#sfxFree

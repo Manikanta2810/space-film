@@ -159,9 +159,15 @@ function musicRunsOut(dur) {
       if (!fs.existsSync(track)) continue;
       const len = parseFloat(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', track], { encoding: 'utf8' }).stdout);
       if (!Number.isFinite(len)) continue;
-      const enter = Number(m[0].match(/enterAt=\{\s*([\d.]+)\s*\}/)?.[1] ?? 0) / 30;
+      // the film's own frame rate (src/films.ts), not an assumed 30 fps
+      const fpsSrc = fs.existsSync('src/films.ts') ? fs.readFileSync('src/films.ts', 'utf8') : '';
+      const filmFps = Number(fpsSrc.match(new RegExp(`['"]?${film}['"]?\\s*:\\s*\\{[^}]*fps:\\s*(\\d+)`))?.[1] ?? 30);
+      const enter = Number(m[0].match(/enterAt=\{\s*([\d.]+)\s*\}/)?.[1] ?? 0) / filmFps;
+      // a bed that hands over to the next one ends at its endAt, not at the end of the film
+      const endAt = m[0].match(/endAt=\{\s*([\d.]+)\s*\}/)?.[1];
+      const need = endAt !== undefined ? Math.min(dur, Number(endAt) / filmFps) : dur;
       const until = enter + len - Number(start);
-      if (until < dur - 0.4) out.push(`music: ${file} runs out at ${Math.max(0, until).toFixed(1)} s of the ${dur.toFixed(1)} s film (the track is ${len.toFixed(0)} s long and starts at ${start} s): start it earlier (sfx.mjs fit finds the start)`);
+      if (until < need - 0.4) out.push(`music: ${file} runs out at ${Math.max(0, until).toFixed(1)} s of the ${dur.toFixed(1)} s film (the track is ${len.toFixed(0)} s long and starts at ${start} s): start it earlier (sfx.mjs fit finds the start)`);
     }
   }
   return out;

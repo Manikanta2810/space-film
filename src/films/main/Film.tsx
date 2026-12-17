@@ -10,6 +10,7 @@ import { ChBlackHoles } from './ch2-blackholes';
 import { ChWormholes } from './ch3-wormholes';
 import { Ending } from './ending';
 import { Sound } from './sound';
+import { Nebula } from './nebula';
 
 export const T = {
   open: 0,
@@ -46,6 +47,7 @@ export const Film: React.FC = () => (
     <Sequence from={T.ending} durationInFrames={T.end - T.ending} name="Ending">
       <Ending />
     </Sequence>
+    <Nebula />
     <Sound />
   </AbsoluteFill>
 );
