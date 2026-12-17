@@ -46,6 +46,8 @@ const rise = (f: number, a: number, b: number) => ss((f - a) / (b - a));
 /** in over [a0,a1], out over [b0,b1] */
 const env = (f: number, a0: number, a1: number, b0: number, b1: number) => rise(f, a0, a1) * (1 - rise(f, b0, b1));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+/** idle life for a star's glow: a slow swell of a few per cent (off at both chapter boundaries) */
+const breath = (f: number, seed = 0) => 1 + 0.05 * Math.sin(f / 22 + seed) * rise(f, 0, 120) * (1 - rise(f, 5230, 5399));
 
 // ---------------------------------------------------------------- key times (local frames)
 const K = {
@@ -90,8 +92,7 @@ const skyRot = (f: number) => (f <= 0 || f >= END ? 0 : 0.035 * Math.pow(Math.si
 const HX = 760;
 const S1Z: [number, number][] = [
   [20, 0],
-  [330, LN(0.5) - 0.12],
-  [560, LN(0.56) - 0.12],
+  [310, LN(0.5) - 0.12],
   [880, LN(1.2) - 0.12],
   [945, LN(1.3) - 0.12],
   [1045, LN(40) - 0.12],
@@ -105,10 +106,10 @@ const S1Z: [number, number][] = [
 const s1Zoom = (f: number) => Math.exp(push0(f) + chain(f, S1Z));
 const s1CX = (f: number) =>
   chain(f, [
-    [1600, 0],
+    [1565, 0],
     [1700, 320],
     [2090, 320],
-    [2200, HX],
+    [2235, HX],
   ]);
 const s1 = (f: number) => {
   const Z = s1Zoom(f);
@@ -153,7 +154,7 @@ const drawCloud = (ctx: CanvasRenderingContext2D, f: number) => {
     const r0 = 220 + 460 * rnd(b, 31);
     const fall = cloudFall(f, 0.85);
     const sf = 1 - 0.97 * fall;
-    const th = rnd(b, 32) * TAU + 0.0005 * f + 0.55 * (1 / (sf + 0.12) - 1 / 1.12);
+    const th = rnd(b, 32) * TAU + 0.0016 * f + 0.55 * (1 / (sf + 0.12) - 1 / 1.12);
     const r = r0 * e * sf;
     const x = cam.x(r * Math.cos(th));
     const y = cam.y(r * Math.sin(th) * 0.9);
@@ -171,7 +172,7 @@ const drawCloud = (ctx: CanvasRenderingContext2D, f: number) => {
     const sf = 1 - 0.97 * fall;
     let r = cR[i] * e * sf;
     if (f > K.ign) r += cR[i] * (0.25 + 0.5 * cB[i]) * approach(f, K.ign, 26);
-    const th = cT[i] + 0.0005 * f + 0.55 * (1 / (sf + 0.12) - 1 / 1.12);
+    const th = cT[i] + 0.0016 * f + 0.55 * (1 / (sf + 0.12) - 1 / 1.12);
     const x = cam.x(r * Math.cos(th));
     const y = cam.y(r * Math.sin(th) * 0.9);
     if (x < -4 || x > W + 4 || y < -4 || y > H + 4) continue;
@@ -247,7 +248,7 @@ const drawSunS1 = (ctx: CanvasRenderingContext2D, f: number, core: number, glow:
   const x = cam.x(0);
   const y = cam.y(0);
   const inside = ss((cam.Z - 2.2) / 4.5);
-  drawStar(ctx, x, y, core * cam.Z, glow * cam.Z, a * (1 - inside), GOLD);
+  drawStar(ctx, x, y, core * cam.Z, glow * cam.Z * breath(f), a * (1 - inside), GOLD);
   if (inside > 0.002) {
     const R = core * cam.Z * 1.05;
     const g = ctx.createRadialGradient(x, y, 0, x, y, R);
@@ -460,7 +461,7 @@ const drawGiant = (ctx: CanvasRenderingContext2D, f: number) => {
   const ga = m * (1 - shrink);
   if (ga > 0.003) {
     const r = R * cam.Z;
-    const halo = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 1.9);
+    const halo = ctx.createRadialGradient(x, y, r * 0.9, x, y, r * 1.9 * breath(f, 3));
     halo.addColorStop(0, `rgba(226,104,58,${0.3 * ga})`);
     halo.addColorStop(1, 'rgba(226,104,58,0)');
     ctx.fillStyle = halo;
@@ -515,10 +516,10 @@ const drawGiant = (ctx: CanvasRenderingContext2D, f: number) => {
   }
   // white dwarf
   const wd = rise(f, 1960, 2040) * (1 - rise(f, 2360, 2450));
-  if (wd > 0.003) drawStar(ctx, x, y, 6 * cam.Z, 46 * cam.Z, wd, INK);
+  if (wd > 0.003) drawStar(ctx, x, y, 6 * cam.Z, 46 * cam.Z * breath(f, 2), wd, INK);
 };
 
-const heavyCore = (f: number) => 22 * (1 - 0.85 * ease.in(clamp((f - 2210) / (K.sn - 2210))));
+const heavyCore = (f: number) => 22 * (1 - 0.85 * Math.pow(clamp((f - 2190) / (K.sn - 2190)), 1.8));
 const drawHeavyS1 = (ctx: CanvasRenderingContext2D, f: number) => {
   if (f < 1990 || f > K.sn + 4) return;
   const cam = s1(f);
@@ -526,7 +527,7 @@ const drawHeavyS1 = (ctx: CanvasRenderingContext2D, f: number) => {
   const y = cam.y(0);
   const grow = approach(f, 1995, 12);
   const c = heavyCore(f) * grow;
-  const gl = (150 * (1 - 0.88 * ease.in(clamp((f - 2210) / (K.sn - 2210))))) * grow;
+  const gl = 150 * (1 - 0.88 * Math.pow(clamp((f - 2190) / (K.sn - 2190)), 1.8)) * grow;
   const a = 1 - rise(f, K.sn - 2, K.sn + 4);
   const g = ctx.createRadialGradient(x, y, 0, x, y, gl * 1.3 * cam.Z);
   g.addColorStop(0, cool(0.35 * a));
@@ -535,7 +536,7 @@ const drawHeavyS1 = (ctx: CanvasRenderingContext2D, f: number) => {
   ctx.beginPath();
   ctx.arc(x, y, gl * 1.3 * cam.Z, 0, TAU);
   ctx.fill();
-  drawStar(ctx, x, y, c * cam.Z, gl * cam.Z, a, INK);
+  drawStar(ctx, x, y, c * cam.Z, gl * cam.Z * breath(f, 1), a, INK);
 };
 
 // supernova debris
@@ -562,7 +563,7 @@ const debrisPos = (i: number, f: number) => {
   let r = dR[i] * out + 0.08 * t * (dR[i] / 900);
   let th = dTh[i] + 0.0004 * t;
   // 1.4: everything flows back in, spiralling, into a new star
-  const p = clamp((f - 3060 - 50 * rnd(i, 76)) / 130);
+  const p = clamp((f - 3060 - 120 * rnd(i, 76)) / 130);
   if (p > 0) {
     const q = Math.pow(p, 2.2);
     th += 1.6 * q;
@@ -571,7 +572,7 @@ const debrisPos = (i: number, f: number) => {
   return { r, th, p };
 };
 const drawSupernova = (ctx: CanvasRenderingContext2D, f: number) => {
-  if (f < K.sn - 2 || f > 3260) return;
+  if (f < K.sn - 2 || f > 3320) return;
   const cam = s1(f);
   const x0 = cam.x(HX);
   const y0 = cam.y(0);
@@ -699,7 +700,7 @@ const drawOutcomes = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => 
   ctx.beginPath();
   ctx.arc(bh.x, bh.y, br * 1.1, 0, TAU);
   ctx.stroke();
-  const la = rise(f, 2462, 2482) * (1 - rise(f, 2672, 2690));
+  const la = rise(f, 2500, 2520) * (1 - rise(f, 2672, 2690));
   labs.push({ key: 'ns', text: 'neutron star', x: ns.x, y: ns.y + 78, a: la });
   labs.push({ key: 'bh', text: 'black hole', x: bh.x, y: bh.y + 78, a: la });
 };
@@ -742,8 +743,8 @@ const drawTokens = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
     const q = Math.pow(p, 2.2);
     const th = Math.atan2(tk.y, tk.x) + 1.6 * q;
     const rr = Math.hypot(tk.x, tk.y) * (1 - q);
-    const dx = 8 * Math.sin(f / 50 + i * 2);
-    const dy = 8 * Math.cos(f / 57 + i * 3);
+    const dx = 16 * Math.sin(f / 40 + i * 2);
+    const dy = 16 * Math.cos(f / 47 + i * 3);
     const x = x0 + rr * Math.cos(th) + dx * (1 - q);
     const y = y0 + rr * Math.sin(th) + dy * (1 - q);
     const r = 44 * g * (1 - q);
@@ -768,7 +769,7 @@ const drawPlanet = (ctx: CanvasRenderingContext2D, sx: number, sy: number, scale
   if (inFront !== front) return;
   const x = sx + Math.cos(th) * PLANET_R * scale;
   const y = sy + Math.sin(th) * PLANET_R * 0.3 * scale;
-  const r = Math.max(1.5, 10 * Math.min(1, scale));
+  const r = Math.max(1.5, 13 * Math.min(1, scale));
   const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, 0, x, y, r);
   g.addColorStop(0, `rgba(190,208,240,${a})`);
   g.addColorStop(1, `rgba(95,120,165,${a})`);
@@ -786,7 +787,7 @@ const drawNewStar = (ctx: CanvasRenderingContext2D, f: number) => {
   const y = cam.y(0);
   const g = newStarGrow(f);
   drawPlanet(ctx, x, y, cam.Z, planetIn(f), f, false);
-  drawStar(ctx, x, y, 14 * g * cam.Z, 140 * g * cam.Z, Math.min(1, g * 1.3), GOLD);
+  drawStar(ctx, x, y, 14 * g * cam.Z, 140 * g * cam.Z * breath(f), Math.min(1, g * 1.3), GOLD);
   drawPlanet(ctx, x, y, cam.Z, planetIn(f), f, true);
 };
 
@@ -820,7 +821,7 @@ const SUN = [SUN_R * Math.cos(SUN_A), SUN_R * Math.sin(SUN_A)] as const;
 const galLnS = (f: number) =>
   chain(f, [
     [3320, LN(S0)],
-    [3450, LN(4)],
+    [3420, LN(8)],
     [3780, LN(S_END)],
     [4140, LN(S_END) - 0.1],
   ]);
@@ -963,9 +964,10 @@ const drawGalaxy = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
   const k = cam.s / S0;
   const pa = rise(k, 0.08, 0.5);
   drawPlanet(ctx, sx, sy, k, pa, f, false);
-  const core = 3.5 + 10.5 * Math.pow(clamp(k), 0.5);
-  const glow = 26 + 114 * Math.pow(clamp(k), 0.5);
-  drawStar(ctx, sx, sy, core, glow, 1, GOLD);
+  const shrink = 1 - ss(cam.u / 0.55);
+  const core = 3.5 + 10.5 * shrink;
+  const glow = 26 + 114 * shrink;
+  if (f < 4068) drawStar(ctx, sx, sy, core, glow * breath(f), 1, GOLD);
   drawPlanet(ctx, sx, sy, k, pa, f, true);
   const ma = rise(f, K.galStart + 10, K.galStart + 40) * (1 - rise(f, 4068, 4110));
   if (ma > 0.003) {
@@ -985,12 +987,13 @@ const rulerShift = (f: number) =>
   chain(f, [
     [K.odoStart, 0],
     [K.odoEnd, -180],
+    [4700, -200],
   ]);
 const finCX = (f: number) =>
   chain(f, [
-    [4700, 160],
+    [4700, 180],
     [4790, 0],
-    [4910, 0],
+    [4910, -30],
     [5010, 900],
     [5125, 870],
     [5300, 240],
@@ -1010,7 +1013,8 @@ const finZ = (f: number) =>
     : Math.exp(
         chain(f, [
           [4700, 0],
-          [4910, 0],
+          [4790, 0.02],
+          [4910, 0.07],
           [5010, LN(0.38)],
           [5125, LN(0.4)],
           [5300, LN(0.92)],
@@ -1068,9 +1072,9 @@ const drawLine = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
   ctx.lineTo(lerp(ax, bx, draw), lerp(ay, by, draw));
   ctx.stroke();
   ctx.restore();
-  if (f < 4068) {
+  if (f < 4080) {
     // the centre of the galaxy: a small ring
-    const ca = rise(f, 3880, 3900);
+    const ca = rise(f, 3880, 3900) * (1 - rise(f, 4062, 4078));
     ctx.strokeStyle = ink(0.6 * ca);
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1114,7 +1118,7 @@ const drawLine = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
       drawStar(ctx, px + sh, CY, 7, 46, headA, GOLD);
     }
     // the source: the Sun at the ruler's start
-    drawStar(ctx, RL + sh, CY, 6, 40, 1, GOLD);
+    drawStar(ctx, ax, ay, lerp(3.5, 6, m), lerp(26, 40, m) * breath(f), out, GOLD);
     const la = rise(f, 4512, 4535) * (1 - rise(f, 4690, 4705));
     labs.push({ key: 'km', text: '9.5 trillion km', x: (RL + RR) / 2 + sh, y: CY + 82, a: la });
   }
@@ -1150,7 +1154,7 @@ const drawFinal = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
   const sg = ease.inOut(clamp((f - 4700) / 80));
   const sx = c.x(SUN_W);
   const sy = c.y(0);
-  drawStar(ctx, sx, sy, lerp(6, 14, sg) * z, lerp(40, 140, sg) * z, 1, GOLD);
+  drawStar(ctx, sx, sy, lerp(6, 14, sg) * z, lerp(40, 140, sg) * z * breath(f), rise(f, 4690, 4745), GOLD);
   // Earth
   const eg = approach(f, 4725, 8);
   const ex = c.x(EARTH_W);
@@ -1167,6 +1171,13 @@ const drawFinal = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
     ctx.fill();
   }
   // sunlight to Earth: a pulse at constant speed
+  // light keeps coming: later pulses on the same path, at the same speed
+  for (let n = 1; n < 4; n++) {
+    const t0 = 4765 + n * 45;
+    if (f < t0 || f > t0 + 90) continue;
+    const pa = rise(f, t0, t0 + 6) * (1 - rise(f, t0 + 80, t0 + 90)) * (1 - rise(f, 4915, 4945));
+    drawStar(ctx, lerp(sx + 14 * z, ex - er - 2, (f - t0) / 90), sy, 5, 30, 0.8 * pa, GOLD);
+  }
   if (f >= 4760 && f < 4960) {
     const p = clamp((f - 4765) / 90);
     const a = rise(f, 4760, 4768) * (1 - rise(f, 4915, 4945));
@@ -1243,7 +1254,7 @@ const drawFinal = (ctx: CanvasRenderingContext2D, f: number, labs: Lab[]) => {
   // the heavy blue-white star: one star among many, then the subject
   const hx = c.x(HEAVY_W.x);
   const hy = c.y(HEAVY_W.y);
-  drawStar(ctx, hx, hy, HANDOFF.heavy.core * z, HANDOFF.heavy.glow * z, 1, INK);
+  drawStar(ctx, hx, hy, HANDOFF.heavy.core * z, HANDOFF.heavy.glow * z * breath(f, 1), 1, INK);
 };
 
 // ================================================================ captions (BEATS.md, chapter 1, verbatim)

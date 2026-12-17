@@ -128,10 +128,10 @@ const camAt = (f: number): Cam => {
   let logd: number;
   if (f < K.pullBack) {
     const t = f / K.pullBack;
-    logd = Math.log(d0) - 0.16 * (1 - (1 - t) * (1 - t)); // already pushing in at frame 0
+    logd = Math.log(d0) - 0.126 * (1 - (1 - t) * (1 - t)); // already pushing in at frame 0, at ch2's END_PUSH (0.00105 a frame)
   } else {
     logd = chain(f, [
-      [K.pullBack, Math.log(d0) - 0.16],
+      [K.pullBack, Math.log(d0) - 0.126],
       [540, Math.log(1280)],
       [K.fold, Math.log(1300)],
       [700, Math.log(1700)],

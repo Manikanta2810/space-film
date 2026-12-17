@@ -23,9 +23,9 @@ export const T = {
 
 // Every join as the first frame of its move and its length (film frames). Chapter agents report their exact frames.
 export const JOINS: { at: number; len: number }[] = [
-  { at: 840, len: 120 }, // opening -> ch1: the lone star becomes the heart of the cloud
-  { at: 6240, len: 120 }, // ch1 -> ch2: the heavy star collapses into a black hole
-  { at: 12540, len: 120 }, // ch2 -> ch3: the photon ring becomes the wormhole's mouth
+  { at: 780, len: 360 }, // opening -> ch1: the push into the lone star; its glow opens into the cloud
+  { at: 6025, len: 420 }, // ch1 -> ch2: the camera settles on the heavy star, which collapses into a black hole
+  { at: 12200, len: 640 }, // ch2 -> ch3: face-on return to the photon ring, which becomes the wormhole mouth
   { at: 16900, len: 260 }, // ch3 -> ending: the tesseract shrinks into the lone star; the ending eases back
 ];
 

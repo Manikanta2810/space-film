@@ -148,9 +148,11 @@ const phaseAt = (f: number) => {
 };
 
 type Cam = { hx: number; hy: number; S: number; incl: number; roll: number };
+// a slow drift of the whole hole (the camera's idle), zero at both boundary frames
+const driftW = (f: number) => sm(150, 450, f) * (1 - sm(5650, 6050, f));
 const camAt = (f: number): Cam => ({
-  hx: chain(f, hxK),
-  hy: chain(f, hyK),
+  hx: chain(f, hxK) + driftW(f) * (13 * Math.sin(f / 90) + 5 * Math.sin(f / 37 + 1.3)),
+  hy: chain(f, hyK) + driftW(f) * (8 * Math.sin(f / 115 + 0.7) + 3 * Math.sin(f / 43 + 2.1)),
   S: shadowPx(f),
   incl: chain(f, inclK) * D2R,
   roll: chain(f, rollK) * D2R,
@@ -170,7 +172,7 @@ const sm = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t);
 };
 /** 0 -> 1 -> 0 with eased ramps (frames). */
-const env = (f: number, a: number, b: number, rin = 18, rout = 18) => Math.min(ease.out(clamp((f - a) / rin)), 1 - ease.inOut(clamp((f - (b - rout)) / rout)));
+const env = (f: number, a: number, b: number, rin = 18, rout = 18) => Math.min(ease.inOut(clamp((f - a) / rin)), 1 - ease.inOut(clamp((f - (b - rout)) / rout)));
 const expoIn = (t: number, k = 4) => (Math.exp(k * clamp(t)) - 1) / (Math.exp(k) - 1);
 
 // near clock (2.5): its position relative to the hole and its rate
@@ -299,12 +301,14 @@ const glowDot = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number,
 // ---------------------------------------------------------------- beat drawings (overlay)
 // 2.1 rays that fall in
 const RAYS = [
-  { at: 300, a0: -2.5, R0: 980, turn: 0.9, dur: 150 },
-  { at: 350, a0: 0.35, R0: 1050, turn: -0.7, dur: 160 },
-  { at: 410, a0: -0.95, R0: 900, turn: 1.1, dur: 140 },
-  { at: 470, a0: 2.3, R0: 1000, turn: -1.0, dur: 150 },
-  { at: 520, a0: 1.25, R0: 950, turn: 0.8, dur: 140 },
-  { at: 575, a0: -1.9, R0: 1000, turn: -0.9, dur: 150 },
+  { at: 200, a0: -2.5, R0: 900, turn: 0.9, dur: 130 },
+  { at: 250, a0: 0.35, R0: 1000, turn: -0.7, dur: 150 },
+  { at: 300, a0: -0.95, R0: 900, turn: 1.1, dur: 140 },
+  { at: 350, a0: 2.3, R0: 1000, turn: -1.0, dur: 150 },
+  { at: 405, a0: 1.25, R0: 950, turn: 0.8, dur: 140 },
+  { at: 460, a0: -1.9, R0: 1000, turn: -0.9, dur: 150 },
+  { at: 515, a0: 2.9, R0: 950, turn: 1.0, dur: 140 },
+  { at: 570, a0: -0.3, R0: 1000, turn: -0.8, dur: 150 },
 ];
 const rayPos = (ry: (typeof RAYS)[number], t: number, c: Cam) => {
   const s = expoIn(t, 2.6);
@@ -327,7 +331,7 @@ const drawRays = (ctx: CanvasRenderingContext2D, f: number, c: Cam) => {
     const tH = (f - ry.at) / ry.dur;
     if (tH <= 1) {
       const p = rayPos(ry, tH, c);
-      glowDot(ctx, p.x, p.y, 3.2, sm(c.S * 0.95, c.S * 1.6, p.r) * sm(0, 0.06, tH));
+      glowDot(ctx, p.x, p.y, 5, sm(c.S * 0.95, c.S * 1.6, p.r) * sm(0, 0.06, tH));
     }
   }
 };
@@ -528,7 +532,7 @@ const drawRing2019 = (ctx: CanvasRenderingContext2D, f: number) => {
   // a soft ring, brighter on one side, round a dark centre: a diagram of the idea, not the photograph
   for (let i = 0; i < 48; i++) {
     const t = (i / 48) * Math.PI * 2;
-    const b = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(t - 2.3 + f * 0.002), 1.6);
+    const b = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.cos(t - 2.3 + f * 0.012), 1.6);
     const px = x + Math.cos(t) * R;
     const py = y + Math.sin(t) * R;
     const g = ctx.createRadialGradient(px, py, 0, px, py, 34);
@@ -766,21 +770,22 @@ export const ChBlackHoles: React.FC = () => {
       const hv = HANDOFF.heavy;
       // the star throbs faster and harder as it fails (0 at frame 0, so the handoff is exact)
       const ph = 2 * Math.PI * (f / 42 + 0.5 * (f / 200) ** 2);
-      const amp = (0.05 + 0.1 * clamp(t)) * Math.sin(ph);
+      const amp = (0.09 + 0.08 * clamp(t)) * Math.sin(ph);
       drawStar(ctx, c.hx, c.hy, hv.core * k * (1 + 0.5 * amp), hv.glow * Math.pow(k, 0.6) * (1 + amp), a, hv.tint);
       // its outer layers fall in after it
-      for (let i = 0; i < 140; i++) {
+      for (let i = 0; i < 300; i++) {
         const r0 = 90 + 260 * rnd(i, 21);
         const th0 = 2 * Math.PI * rnd(i, 22);
         const delay = 40 * rnd(i, 23);
-        const q = expoIn(clamp((f - delay) / (T2.collapseEnd + 10 - delay)), 3);
+        const tq = clamp((f - delay) / (T2.collapseEnd + 10 - delay));
+        const q = 0.3 * tq + 0.7 * expoIn(tq, 3);
         const r = r0 * (1 - q);
         const th = th0 + 0.9 * q * q;
-        const pa = 0.5 * sm(0, 16, f - delay) * (1 - sm(0.8, 1, q)) * (0.4 + 0.6 * rnd(i, 24));
+        const pa = 0.7 * sm(0, 16, f - delay) * (1 - sm(0.8, 1, q)) * (0.4 + 0.6 * rnd(i, 24));
         if (pa <= 0.003) continue;
         ctx.fillStyle = `rgba(200,214,240,${pa})`;
         ctx.beginPath();
-        ctx.arc(c.hx + Math.cos(th) * r, c.hy + Math.sin(th) * r, 1.2 + 1.3 * rnd(i, 25), 0, Math.PI * 2);
+        ctx.arc(c.hx + Math.cos(th) * r, c.hy + Math.sin(th) * r, 1.5 + 2 * rnd(i, 25), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -834,7 +839,7 @@ export const ChBlackHoles: React.FC = () => {
         {gpsA > 0.002 ? (
           <div style={{ position: 'absolute', left: 0, top: 0, transform: `translate(${EARTH5.x}px, ${EARTH5.y + 105}px) translate(-50%, -50%)`, opacity: gpsA }}>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-              <Odometer value={38} from={0} start={3570} dur={110} prefix="+" style={{ ...FIGURE, fontSize: 40 }} />
+              <Odometer value={38} from={0} start={3570} dur={110} curve={ease.inOut} prefix="+" style={{ ...FIGURE, fontSize: 40 }} />
               <span style={{ ...LABEL }}>µs a day</span>
             </div>
           </div>
